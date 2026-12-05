@@ -2,25 +2,25 @@ package br.com.kauapereira.todolist.service;
 
 import br.com.kauapereira.todolist.dto.category.CategoryRequestDTO;
 import br.com.kauapereira.todolist.dto.category.CategoryResponseDTO;
+import br.com.kauapereira.todolist.exception.CategoryInUseException;
 import br.com.kauapereira.todolist.exception.DuplicateResourceException;
+import br.com.kauapereira.todolist.exception.ResourceNotFoundException;
 import br.com.kauapereira.todolist.mappers.CategoryMapper;
 import br.com.kauapereira.todolist.model.Category;
 import br.com.kauapereira.todolist.model.Owner;
 import br.com.kauapereira.todolist.repository.CategoryRepository;
-import org.junit.jupiter.api.BeforeEach;
+import br.com.kauapereira.todolist.repository.TaskRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -37,6 +37,9 @@ class CategoryServiceTest {
 
     @Mock
     private CategoryMapper categoryMapper;
+
+    @Mock
+    private TaskRepository taskRepository;
 
     @Test
     @DisplayName("createCategory: normaliza o nome, salva e devolve o DTO do mapper")
@@ -131,4 +134,107 @@ class CategoryServiceTest {
 
     }
 
+    @Test
+    @DisplayName("getCategoryById: lança não encontrado quando a categoria não é do dono")
+    void getCategoryById_notFound_throwsNotFound() {
+        Owner owner = Owner.create();
+        Long id = 10L;
+
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> categoryService.getCategoryById(id, owner));
+
+        verifyNoInteractions(categoryMapper);
+    }
+
+    @Test
+    @DisplayName("renameCategory: renomeia a categoria do dono quando o novo está livre")
+    void renameCategory_freename_renamesAndSaves() {
+        Owner owner = Owner.create();
+        Long id = 10L;
+        Category category = new Category("Estudos", owner);
+        CategoryRequestDTO requestDTO = new CategoryRequestDTO(" Faculdade ");
+        CategoryResponseDTO expected = new CategoryResponseDTO(id, "Faculdade");
+
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.of(category));
+        when(categoryRepository.existsByNameAndOwnerIdAndIdNot("Faculdade", owner.getId(), id)).thenReturn(false);
+        when(categoryRepository.saveAndFlush(any(Category.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(categoryMapper.toDto(category)).thenReturn(expected);
+
+        CategoryResponseDTO result = categoryService.renameCategory(id, requestDTO, owner);
+
+        assertSame(expected, result);
+        assertEquals("Faculdade", category.getName());
+        verify(categoryRepository).saveAndFlush(category);
+
+    }
+
+   @Test
+   @DisplayName("renameCategory: lança conflito e não salva quando o nome já é de outra categoria")
+   void renameCategory_duplicateName_throwsAndDoesNotSave() {
+        Long id = 10L;
+        Owner owner = Owner.create();
+        Category category = new Category("Estudos", owner);
+        CategoryRequestDTO requestDTO = new CategoryRequestDTO("Trabalho ");
+
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.of(category));
+        when(categoryRepository.existsByNameAndOwnerIdAndIdNot("Trabalho", owner.getId(), id)).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class,
+                () -> categoryService.renameCategory(id, requestDTO, owner));
+
+        assertEquals("Estudos", category.getName());
+        verify(categoryRepository, never()).saveAllAndFlush(any());
+   }
+
+    @Test
+    @DisplayName("renameCategory: lança não encontrado e nem checa duplicidade quando a categoria não é do dono")
+    void renameCategory_notFound_throwsAndSkipsDuplicateCheck(){
+
+        Long id = 10L;
+        Owner owner = Owner.create();
+        CategoryRequestDTO requestDTO = new CategoryRequestDTO("Faculdade");
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> categoryService.renameCategory(id, requestDTO, owner));
+
+        verify(categoryRepository, never()).existsByNameAndOwnerIdAndIdNot(any(), any(), any());
+        verify(categoryRepository, never()).saveAllAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("deleteCategory: exclui a categoria quando não há tarefas vinculadas")
+    void deleteCategory_noTasks_deletes() {
+
+        Long id = 10L;
+        Owner owner = Owner.create();
+        Category category = new Category("Estudos", owner);
+
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.of(category));
+        when(taskRepository.existsByCategoryIdAndOwner(id, owner)).thenReturn(false);
+
+        categoryService.deleteCategory(id, owner);
+
+        verify(categoryRepository).delete(category);
+    }
+
+
+    @Test
+    @DisplayName("deleteCategory: lança em uso e não exclui quando há tarefas vinculadas")
+    void deleteCategory_withTasks_throwsAndDoesNotDelete() {
+        Long id = 10L;
+        Owner owner = Owner.create();
+        Category category = new Category("Estudos", owner);
+
+        when(categoryRepository.findByIdAndOwnerId(id, owner.getId())).thenReturn(Optional.of(category));
+        when(taskRepository.existsByCategoryIdAndOwner(id, owner)).thenReturn(true);
+
+        CategoryInUseException ex = assertThrows(CategoryInUseException.class,
+                () -> categoryService.deleteCategory(id, owner));
+
+        assertEquals("Category has tasks and cannot be deleted", ex.getMessage());
+        verify(categoryRepository, never()).delete(any());
+    }
 }
