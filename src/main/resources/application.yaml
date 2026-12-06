@@ -22,3 +22,10 @@ app:
     http-only: true
     same-site: Lax
     max-age: 30d
+  ai:
+    gemini:
+      url: https://generativelanguage.googleapis.com/v1beta/interactions
+      model: gemini-3.5-flash-lite
+      api-key: ${GEMINI_API_KEY:}
+      connect-timeout: 2s
+      read-timeout: 5s

@@ -10,6 +10,7 @@ import br.com.kauapereira.todolist.dto.task.TaskStatusDTO;
 import br.com.kauapereira.todolist.model.Owner;
 import br.com.kauapereira.todolist.model.enums.Priority;
 import br.com.kauapereira.todolist.model.enums.Status;
+import br.com.kauapereira.todolist.service.TaskCreationService;
 import br.com.kauapereira.todolist.service.TaskService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -25,11 +26,12 @@ import java.util.List;
 public class TaskController {
 
     private final TaskService service;
+    private final TaskCreationService taskCreationService;
 
     @PostMapping
     public ResponseEntity<TaskResponseDTO> createTask(@Valid @RequestBody TaskRequestDTO dto,
                                                       @RequestAttribute(OwnerInterceptor.OWNER_ATTRIBUTE) Owner owner) {
-        TaskResponseDTO responseDTO = service.createTask(dto, owner);
+        TaskResponseDTO responseDTO = taskCreationService.createTask(dto, owner);
         return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
     }
 
