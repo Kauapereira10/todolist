@@ -22,4 +22,8 @@ public record TaskRequestDTO(
 
     Long categoryId
 ) {
+
+    public TaskRequestDTO withCategoryId(Long categoryId) {
+        return new TaskRequestDTO(title, description, priority, dueDate, categoryId);
+    }
 }
