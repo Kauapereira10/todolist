@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Minhas tarefas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+    <header class="top">
+        <div>
+            <h1>Minhas tarefas</h1>
+            <p id="summary" class="muted"></p>
+        </div>
+        <div class="row">
+            <button id="btn-cats" class="ghost" type="button">Categorias</button>
+            <button id="btn-new" type="button">Nova tarefa</button>
+        </div>
+    </header>
+
+    <section class="filters" aria-label="Filtros">
+        <label>Status
+            <select id="f-status">
+                <option value="">Todos</option>
+                <option value="TO_DO">A fazer</option>
+                <option value="IN_PROGRESS">Em andamento</option>
+                <option value="COMPLETED">Concluída</option>
+                <option value="CANCELLED">Cancelada</option>
+            </select>
+        </label>
+        <label>Prioridade
+            <select id="f-priority">
+                <option value="">Todas</option>
+                <option value="HIGH">Alta</option>
+                <option value="MEDIUM">Média</option>
+                <option value="LOW">Baixa</option>
+                <option value="NONE">Sem prioridade</option>
+            </select>
+        </label>
+        <label>Categoria
+            <select id="f-categoryId"><option value="">Todas</option></select>
+        </label>
+    </section>
+
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden></p>
+</main>
+
+<dialog id="task-dialog">
+    <form id="task-form">
+        <h2 id="task-dialog-title">Nova tarefa</h2>
+        <label>Título
+            <input id="t-title" required minlength="3" maxlength="100">
+        </label>
+        <label>Descrição (opcional)
+            <textarea id="t-desc" maxlength="200" rows="3"></textarea>
+        </label>
+        <div class="two">
+            <label>Prioridade
+                <select id="t-priority">
+                    <option value="NONE">Sem prioridade</option>
+                    <option value="LOW">Baixa</option>
+                    <option value="MEDIUM">Média</option>
+                    <option value="HIGH">Alta</option>
+                </select>
+            </label>
+            <label>Prazo
+                <input id="t-due" type="date" required>
+            </label>
+        </div>
+        <label>Categoria
+            <select id="t-category"></select>
+        </label>
+        <p id="t-hint" class="muted small"></p>
+        <div class="row end">
+            <button type="button" class="ghost" data-close>Cancelar</button>
+            <button type="submit" id="t-save">Salvar tarefa</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="cat-dialog">
+    <h2>Categorias</h2>
+    <ul id="cat-list" class="cat-list"></ul>
+    <form id="cat-form" class="row">
+        <input id="c-name" placeholder="Nova categoria" maxlength="50" required aria-label="Nome da nova categoria">
+        <button type="submit">Adicionar</button>
+    </form>
+    <div class="row end"><button type="button" class="ghost" data-close>Fechar</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
